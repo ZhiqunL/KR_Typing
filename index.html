@@ -216,8 +216,10 @@ const JAMO_TO_KEY = {};
 for (const k of Object.keys(KEYMAP)) JAMO_TO_KEY[KEYMAP[k]] = k;
 /* 實體鍵盤按鍵 → 字母：Shift 只改變 Q/W/E/R/T/O/P，其餘鍵按 Shift 仍是同一個字母
    （如 Shift+U 仍是 ㅕ），Caps Lock 同理。大寫不在表中時退回小寫對應。 */
-function keyToJamo(key){
+function keyToJamo(key, shiftKey){
   if (typeof key !== "string" || key.length !== 1) return undefined;
+  /* 實體鍵盤按 Shift 時 key 是大寫；有些環境送的是小寫＋shiftKey 旗標，兩種都處理 */
+  if (shiftKey) return KEYMAP[key.toUpperCase()] || KEYMAP[key.toLowerCase()];
   return KEYMAP[key] || KEYMAP[key.toLowerCase()];
 }
 
@@ -838,7 +840,7 @@ function init(){
     if (e.key === "Backspace"){ e.preventDefault(); handleBackspace(); }
     else if (e.key === " "){ e.preventDefault(); handleChar(" "); }
     else if (e.key === "Enter"){ e.preventDefault(); handleChar("\n"); }
-    else if (e.key.length === 1 && keyToJamo(e.key)){ e.preventDefault(); handleJamo(keyToJamo(e.key)); }
+    else if (e.key.length === 1 && keyToJamo(e.key, e.shiftKey)){ e.preventDefault(); handleJamo(keyToJamo(e.key, e.shiftKey)); }
     else if (e.key.length === 1 && ".,?!".includes(e.key)){ e.preventDefault(); handleChar(e.key); }
   });
 
