@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>韓文打字練習 · MUSE 小世界</title>
-<meta name="description" content="用英文字母鍵盤依韓文兩式鍵位練習韓文打字：鍵位、音節、單字、短句與自由打字，紀錄存在自己的瀏覽器裡。">
+<meta name="description" content="用英文字母鍵盤依韓文兩式鍵位練習韓文打字：鍵位、音節、單字、短句、中文提示盲打韓文的回想模式與自由打字，紀錄與辭庫存在自己的瀏覽器裡。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232b1d3a'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='%23ffb35c' font-family='sans-serif' font-weight='bold'%3E%ED%95%9C%3C/text%3E%3C/svg%3E">
 <style>
   :root{
@@ -114,6 +114,20 @@
   footer{text-align:center;color:#e8cdb8;font-size:13px;margin-top:8px}
   .free-tools{display:none;margin-top:14px}
   .free-tools.show{display:block}
+  .recall-tools{display:none;margin-top:14px}
+  .recall-tools.show{display:block}
+  .split .chip.box{min-width:38px;color:#c4a888;background:#fffdf9;border:1.5px dashed #e0cbb6}
+  .split .chip.first{border-color:var(--accent);color:var(--accent);background:#fff1e2}
+  textarea{
+    font-family:inherit;font-size:14px;padding:9px 12px;border-radius:10px;
+    border:1.5px solid #e0cbb6;background:#fff;color:var(--ink);
+    width:100%;max-width:100%;min-height:76px;resize:vertical;
+  }
+  .row input[type="text"]{flex:1 1 110px;min-width:0}
+  .msg{display:none;margin-top:10px;background:#eef7f0;border:1.5px solid #bfe3cd;color:#1f6b45;
+    border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6;word-break:break-word}
+  .msg.show{display:block}
+  .msg.error{background:#fdf0f2;border-color:#f0c3cb;color:var(--bad)}
 </style>
 </head>
 <body>
@@ -154,11 +168,17 @@
       <div class="typed" id="typed"><span class="cursor"></span></div>
       <div class="result" id="result"></div>
       <div class="roundbar" id="roundbar"></div>
+      <div class="recall-tools" id="recallTools">
+        <div class="row" style="justify-content:center">
+          <button class="btn ghost" id="hintBtn" type="button">求助提示</button>
+          <span class="note" id="hintNote">看中文意思，盲打韓文，按 Enter 檢查。</span>
+        </div>
+      </div>
       <div class="free-tools" id="freeTools">
         <div class="row" style="justify-content:center">
           <button class="btn" id="copyBtn" type="button">複製打好的韓文</button>
-          <input type="text" id="freeMeaning" placeholder="中文意思（加入單字庫用）" size="18">
-          <button class="btn ghost" id="freeAddBtn" type="button">加入單字庫</button>
+          <input type="text" id="freeMeaning" placeholder="中文意思（加入辭庫用）" size="18">
+          <button class="btn ghost" id="freeAddBtn" type="button">加入辭庫</button>
           <button class="btn ghost" id="freeClearBtn" type="button">清空</button>
         </div>
         <p class="note" style="text-align:center">自由打字：Enter 換行、空白鍵空格、Backspace 逐步退格。</p>
@@ -166,7 +186,7 @@
     </div>
 
     <div class="kb" id="keyboard" aria-label="畫面鍵盤"></div>
-    <p class="note" style="text-align:center;margin:10px 0 0">實體鍵盤直接打即可；手機點按畫面鍵盤。打錯的鍵不會前進，Backspace 可退回上一個正確鍵。</p>
+    <p class="note" style="text-align:center;margin:10px 0 0">實體鍵盤直接打即可；手機點按畫面鍵盤。抄寫模式打錯的鍵不會前進；回想模式自由組字、Enter 送出檢查，Backspace 逐步退格。</p>
   </section>
 
   <div class="grid">
@@ -181,13 +201,32 @@
     </section>
 
     <section class="card">
-      <h2>自訂單字</h2>
+      <h2>我的辭庫</h2>
+      <p class="note" style="margin-top:0">辭庫獨立於打字紀錄：詞條會進入單字模式題庫，有中文意思的詞也會進入回想模式。匯入／匯出紀錄不會夾帶或覆蓋辭庫。</p>
       <div class="row">
         <input type="text" id="newWordKo" placeholder="韓文單字" size="12">
         <input type="text" id="newWordZh" placeholder="中文意思" size="12">
         <button class="btn" id="addWordBtn" type="button">新增</button>
       </div>
       <ul class="words" id="customWords"></ul>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" id="exportWordBankBtn" type="button">匯出辭庫 JSON</button>
+        <button class="btn ghost" id="importWordBankBtn" type="button">匯入辭庫（選檔案）</button>
+        <input type="file" id="importWordBankFile" accept=".json,application/json,.txt" hidden>
+        <button class="btn danger" id="clearWordBankBtn" type="button">清空辭庫</button>
+      </div>
+      <p class="note">也可以把 AI 給的 JSON 直接貼在下面匯入（容忍 ```json 程式碼圍欄）。匯入會合併去重，不會覆蓋現有辭庫。</p>
+      <textarea id="wordBankPaste" placeholder="把辭庫 JSON 貼在這裡"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" id="importPasteBtn" type="button">匯入貼上的辭庫</button>
+      </div>
+      <h2 style="margin-top:22px">讓 AI 幫你生辭庫</h2>
+      <div class="row">
+        <input type="text" id="aiTopic" value="韓國綜藝／遊戲直播常用詞" placeholder="主題">
+        <button class="btn" id="copyPromptBtn" type="button">複製給 AI 的提示詞</button>
+      </div>
+      <p class="note">複製後貼給任何 AI 代理人，它會回傳 20 個單字的 JSON；把回覆整段貼回上面的框匯入即可。</p>
+      <div class="msg" id="wordBankMsg"></div>
       <h2 style="margin-top:22px">紀錄搬移與清除</h2>
       <div class="row">
         <button class="btn ghost" id="exportBtn" type="button">匯出紀錄 JSON</button>
@@ -195,7 +234,7 @@
         <input type="file" id="importFile" accept=".json,application/json" hidden>
         <button class="btn danger" id="clearBtn" type="button">清除紀錄</button>
       </div>
-      <p class="note">紀錄、自訂單字與設定都存在這台裝置的瀏覽器（localStorage），不會上傳、也不跨裝置同步；換裝置時用匯出／匯入搬移。清除紀錄會保留自訂單字。</p>
+      <p class="note">紀錄、辭庫與設定都存在這台裝置的瀏覽器（localStorage），不會上傳、也不跨裝置同步；換裝置時紀錄與辭庫分別匯出／匯入搬移。清除紀錄會保留辭庫。</p>
     </section>
   </div>
 
@@ -341,17 +380,17 @@ const SYLLABLE_POOL = ["가","나","다","라","마","바","사","아","자","�
   .map(s => ({ text: s, meaning: "" }));
 const WORD_POOL = [
   ["사람","人"],["친구","朋友"],["학교","學校"],["선생님","老師"],["학생","學生"],
-  ["책","書"],["물","水"],["밥","飯"],["커피","咖啡"],["시간","時間"],
+  ["책","書"],["물","水"],["밥","飯",["식사"]],["커피","咖啡"],["시간","時間"],
   ["오늘","今天"],["내일","明天"],["어제","昨天"],["집","家"],["방","房間"],
-  ["문","門"],["길","路"],["산","山"],["바다","海"],["하늘","天空"],
+  ["문","門"],["길","路",["도로"]],["산","山"],["바다","海"],["하늘","天空"],
   ["비","雨"],["눈","雪／眼睛"],["바람","風"],["꽃","花"],["나무","樹"],
   ["고양이","貓"],["사과","蘋果"],["바나나","香蕉"],["우유","牛奶"],["빵","麵包"],
-  ["돈","錢"],["시장","市場"],["가게","商店"],["버스","公車"],["기차","火車"],
+  ["돈","錢"],["시장","市場"],["가게","商店",["상점"]],["버스","公車"],["기차","火車"],
   ["전화","電話"],["컴퓨터","電腦"],["음악","音樂"],["영화","電影"],["사진","照片"],
-  ["운동","運動"],["건강","健康"],["행복","幸福"],["사랑","愛"],["마음","心"],
-  ["약속","約定"],["질문","問題"],["대답","回答"],["연습","練習"],["과일","水果"],
-  ["값","價格"],["의사","醫生"],["회의","會議"],["날씨","天氣"],["음식","食物"]
-].map(([ko, zh]) => ({ text: ko, meaning: zh }));
+  ["운동","運動"],["건강","健康"],["행복","幸福"],["사랑","愛"],["마음","心",["심장"]],
+  ["약속","約定"],["질문","問題",["문제"]],["대답","回答",["답변"]],["연습","練習"],["과일","水果"],
+  ["값","價格",["가격"]],["의사","醫生"],["회의","會議"],["날씨","天氣"],["음식","食物"]
+].map(([ko, zh, accept]) => ({ text: ko, meaning: zh, accept: accept || [] }));
 const SENTENCE_POOL = [
   ["저는 학생입니다","我是學生"],
   ["오늘 날씨가 좋아요","今天天氣很好"],
@@ -405,6 +444,22 @@ function buildBag(pool, keyStats, rng){
 
 /* ===== 結算（無題數/時長上限） ===== */
 function summarizeRound(r){
+  if (r.mode === "recall"){
+    /* 回想模式：以無提示一次答對率計，不計速度；舊紀錄無 unaided 時以 correct 推估 */
+    const prompts = Math.max(0, Math.floor(Number(r.prompts) || 0));
+    const unaided = Math.max(0, Math.floor(Number(r.unaided != null ? r.unaided : r.correct) || 0));
+    const assisted = Math.max(0, Math.floor(Number(r.assisted) || 0));
+    const wrong = Math.max(0, Math.floor(Number(r.wrong) || 0));
+    return {
+      date: r.date || new Date().toISOString(),
+      mode: "recall",
+      prompts, unaided, assisted, wrong,
+      correct: unaided,
+      durationMs: Math.max(0, Math.floor(Number(r.durationMs) || 0)),
+      accuracy: prompts ? Math.round(unaided / prompts * 1000) / 10 : 0,
+      keysPerMin: 0
+    };
+  }
   const attempts = r.correct + r.wrong;
   const minutes = r.durationMs > 0 ? r.durationMs / 60000 : 0;
   return {
@@ -433,7 +488,8 @@ function validateImportData(obj){
   if (!Array.isArray(raw.sessions)) throw new Error("格式不對：sessions 不是陣列");
   if (!raw.keyStats || typeof raw.keyStats !== "object" || Array.isArray(raw.keyStats))
     throw new Error("格式不對：keyStats 不是物件");
-  if (!Array.isArray(raw.customWords)) throw new Error("格式不對：customWords 不是陣列");
+  if (raw.customWords != null && !Array.isArray(raw.customWords))
+    throw new Error("格式不對：customWords 不是陣列");
   const data = defaultData();
   data.sessions = raw.sessions.map(s => {
     if (!s || typeof s !== "object") throw new Error("格式不對：session 內容錯誤");
@@ -442,6 +498,8 @@ function validateImportData(obj){
       mode: typeof s.mode === "string" ? s.mode : "jamo",
       prompts: Math.max(0, Math.floor(Number(s.prompts) || 0)),
       correct: Math.max(0, Math.floor(Number(s.correct) || 0)),
+      unaided: s.unaided == null ? undefined : Math.max(0, Math.floor(Number(s.unaided) || 0)),
+      assisted: s.assisted == null ? undefined : Math.max(0, Math.floor(Number(s.assisted) || 0)),
       wrong: Math.max(0, Math.floor(Number(s.wrong) || 0)),
       durationMs: Math.max(0, Math.floor(Number(s.durationMs) || 0))
     });
@@ -453,17 +511,123 @@ function validateImportData(obj){
       errors: Math.max(0, Math.floor(Number(s.errors) || 0))
     };
   }
-  data.customWords = raw.customWords
-    .filter(w => w && typeof w.ko === "string" && w.ko.trim())
-    .map(w => ({ ko: w.ko.trim(), zh: typeof w.zh === "string" ? w.zh.trim() : "" }));
+  data.customWords = (raw.customWords || [])
+    .map(normalizeWord).filter(Boolean);
   if (raw.settings && typeof raw.settings === "object"){
     const st = raw.settings;
-    if (["jamo","syllable","word","sentence","free"].includes(st.mode)) data.settings.mode = st.mode;
+    if (["jamo","syllable","word","sentence","recall","free"].includes(st.mode)) data.settings.mode = st.mode;
     if (["5","10","20","30","50","infinite"].includes(String(st.roundLength))) data.settings.roundLength = String(st.roundLength);
     if (["always","onError","never"].includes(st.hint)) data.settings.hint = st.hint;
     if (typeof st.showSplit === "boolean") data.settings.showSplit = st.showSplit;
   }
   return data;
+}
+
+/* ===== 辭庫（獨立於打字紀錄）與回想模式 ===== */
+function normalizeWord(w){
+  if (!w || typeof w !== "object" || typeof w.ko !== "string" || !w.ko.trim()) return null;
+  const ko = w.ko.trim();
+  const zh = typeof w.zh === "string" ? w.zh.trim() : "";
+  let accept = [];
+  if (Array.isArray(w.accept)) accept = w.accept;
+  else if (typeof w.accept === "string" && w.accept.trim()) accept = [w.accept];
+  accept = [...new Set(accept.filter(a => typeof a === "string").map(a => a.trim())
+    .filter(a => a && a !== ko))];
+  return { ko, zh, accept };
+}
+/* 回想判題：trim 後等於主答案或 accept 任一即對 */
+function judgeRecall(input, item){
+  if (!item) return false;
+  const answer = typeof item.ko === "string" ? item.ko : item.text;
+  const typed = String(input == null ? "" : input).trim();
+  if (!typed || !answer) return false;
+  if (typed === String(answer).trim()) return true;
+  return (item.accept || []).some(a => typeof a === "string" && typed === a.trim());
+}
+/* 回想題庫：內建單字＋辭庫中有中文意思的詞，去重並合併 accept */
+function buildRecallPool(customWords){
+  const builtin = WORD_POOL.map(w => ({ ko: w.text, zh: w.meaning, accept: w.accept || [] }));
+  const mine = (customWords || []).map(normalizeWord).filter(w => w && w.zh);
+  return mergeWordBank(builtin, mine).words
+    .map(w => ({ text: w.ko, meaning: w.zh, ko: w.ko, zh: w.zh, accept: w.accept }));
+}
+/* 解析辭庫匯入：容忍 ```json 圍欄、裸陣列、{words:[...]}、{customWords:[...]} */
+function parseWordBankImport(textOrObj){
+  let obj = textOrObj;
+  if (typeof textOrObj === "string"){
+    let text = textOrObj.trim();
+    const fence = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    if (fence) text = fence[1].trim();
+    if (!text) throw new Error("格式不對：沒有內容");
+    try { obj = JSON.parse(text); }
+    catch (e) { throw new Error("格式不對：不是有效的 JSON"); }
+  }
+  let list = null;
+  if (Array.isArray(obj)) list = obj;
+  else if (obj && Array.isArray(obj.words)) list = obj.words;
+  else if (obj && Array.isArray(obj.customWords)) list = obj.customWords;
+  else if (obj && obj.data && Array.isArray(obj.data.words)) list = obj.data.words;
+  else if (obj && obj.data && Array.isArray(obj.data.customWords)) list = obj.data.customWords;
+  if (!list) throw new Error("格式不對：找不到 words 陣列");
+  const words = list.map(normalizeWord).filter(Boolean);
+  if (!words.length) throw new Error("格式不對：沒有可用的詞條（每條至少要有 ko）");
+  return words;
+}
+/* 合併辭庫：ko+zh 相同視為重複（accept 取聯集），回報新增與略過數 */
+function mergeWordBank(existing, incoming){
+  const words = (existing || []).map(normalizeWord).filter(Boolean);
+  const index = new Map(words.map(w => [w.ko + "\n" + w.zh, w]));
+  let added = 0, skipped = 0;
+  for (const raw of incoming || []){
+    const w = normalizeWord(raw);
+    if (!w){ skipped++; continue; }
+    const hit = index.get(w.ko + "\n" + w.zh);
+    if (hit){
+      hit.accept = [...new Set([...(hit.accept || []), ...w.accept])];
+      skipped++;
+    } else {
+      words.push(w);
+      index.set(w.ko + "\n" + w.zh, w);
+      added++;
+    }
+  }
+  return { words, added, skipped };
+}
+function buildWordBankExport(words){
+  return {
+    app: "muse-typing-wordbank", version: 1,
+    exportedAt: new Date().toISOString(),
+    words: (words || []).map(normalizeWord).filter(Boolean)
+  };
+}
+/* 紀錄匯出不夾帶辭庫；紀錄匯入保留現有辭庫（舊格式含 customWords 也不覆蓋） */
+function buildRecordsExport(data){
+  return {
+    app: "muse-typing", version: 1, exportedAt: new Date().toISOString(),
+    data: { sessions: data.sessions, keyStats: data.keyStats, settings: data.settings }
+  };
+}
+function applyRecordsImport(obj, currentData){
+  const imported = validateImportData(obj);
+  imported.customWords = ((currentData && currentData.customWords) || [])
+    .map(normalizeWord).filter(Boolean);
+  return imported;
+}
+/* 給 AI 代理人的辭庫提示詞 */
+function buildAiPrompt(topic){
+  const t = (typeof topic === "string" && topic.trim()) ? topic.trim() : "韓國綜藝／遊戲直播常用詞";
+  return [
+    "請依主題「" + t + "」給我 20 個韓文單字，做成韓文打字練習的辭庫。",
+    "",
+    "要求：",
+    "- 只輸出 JSON，不要任何解釋、不要前言後語、不要用 ``` 程式碼圍欄包起來。",
+    "- 格式固定如下（app 與 version 照抄）：",
+    '{"app":"muse-typing-wordbank","version":1,"words":[{"ko":"韓文","zh":"繁體中文（台灣用語）意思","accept":["同義詞或可接受的另一種說法，沒有就空陣列"]}]}',
+    "- 範例詞條：{\"ko\":\"대박\",\"zh\":\"太厲害了／大發（驚嘆）\",\"accept\":[]}",
+    "- zh 要能單獨當題目：意思明確，必要時註明語氣（如正式／口語／驚嘆），避免一詞多義造成判題爭議；同一個中文意思不要重複出現在兩個詞條。",
+    "- ko 用常見拼寫；若同義詞或另一種常見說法也算對，放進 accept，否則 accept 給空陣列。",
+    "- 難度以初學者能認讀為主，優先短詞與常用詞。"
+  ].join("\n");
 }
 /*PURE-LOGIC-END*/
 
@@ -473,6 +637,7 @@ const MODES = [
   { id:"syllable", label:"음절 音節" },
   { id:"word",     label:"단어 單字" },
   { id:"sentence", label:"문장 短句" },
+  { id:"recall",   label:"회상 回想" },
   { id:"free",     label:"자유 自由打字" }
 ];
 const $ = id => document.getElementById(id);
@@ -496,6 +661,7 @@ function poolFor(mode){
   if (mode === "syllable") return SYLLABLE_POOL;
   if (mode === "word") return WORD_POOL.concat(data.customWords.map(w => ({ text: w.ko, meaning: w.zh })));
   if (mode === "sentence") return SENTENCE_POOL;
+  if (mode === "recall") return buildRecallPool(data.customWords);
   return [];
 }
 
@@ -549,7 +715,7 @@ function renderKeyboard(){
 }
 function highlightNextKey(){
   document.querySelectorAll(".key.target").forEach(el => el.classList.remove("target"));
-  if (!round || !round.active || data.settings.mode === "free") return;
+  if (!round || !round.active || data.settings.mode === "free" || data.settings.mode === "recall") return;
   const hint = data.settings.hint;
   if (hint === "never") return;
   if (hint === "onError" && !round.lastWrong) return;
@@ -581,6 +747,8 @@ function startRound(){
     active: true, mode,
     total: data.settings.roundLength === "infinite" ? null : Number(data.settings.roundLength),
     done: 0, correct: 0, wrong: 0,
+    unaided: 0, assisted: 0, wrongPrompts: 0,
+    hintLevel: 0, phase: "answer", promptWrong: false,
     bag: buildBag(poolFor(mode), data.keyStats), bagIndex: 0,
     prevText: null, current: null, expected: [], pos: 0,
     composer: createComposer(), history: [], lastWrong: false,
@@ -605,6 +773,9 @@ function drawPrompt(){
   round.composer = createComposer();
   round.history = [];
   round.lastWrong = false;
+  round.hintLevel = 0;
+  round.phase = "answer";
+  round.promptWrong = false;
 }
 function finishPrompt(){
   round.done++;
@@ -616,16 +787,21 @@ function finishRound(){
   round.active = false;
   const durationMs = round.firstKeyAt ? Date.now() - round.firstKeyAt : 0;
   let msg;
-  if (round.done > 0 || round.correct > 0){
-    const session = summarizeRound({
-      mode: round.mode, prompts: round.done,
-      correct: round.correct, wrong: round.wrong, durationMs
-    });
+  if (round.mode === "recall" ? round.done > 0 : (round.done > 0 || round.correct > 0)){
+    const session = round.mode === "recall"
+      ? summarizeRound({ mode: "recall", prompts: round.done, unaided: round.unaided,
+                         assisted: round.assisted, wrong: round.wrongPrompts, durationMs })
+      : summarizeRound({ mode: round.mode, prompts: round.done,
+                         correct: round.correct, wrong: round.wrong, durationMs });
     data.sessions.push(session);
     saveData();
-    msg = "這一輪完成：" + session.prompts + " 題 · 正確率 " + session.accuracy +
-          "% · 速度 " + session.keysPerMin + " 鍵/分（打對 " + session.correct +
-          " 鍵、打錯 " + session.wrong + " 鍵）";
+    msg = round.mode === "recall"
+      ? "這一輪完成：" + session.prompts + " 題 · 無提示答對率 " + session.accuracy +
+        "%（無提示答對 " + session.unaided + "、有提示答對 " + session.assisted +
+        "、答錯過 " + session.wrong + "）"
+      : "這一輪完成：" + session.prompts + " 題 · 正確率 " + session.accuracy +
+        "% · 速度 " + session.keysPerMin + " 鍵/分（打對 " + session.correct +
+        " 鍵、打錯 " + session.wrong + " 鍵）";
   } else {
     msg = "這一輪還沒開始打，紀錄沒有存檔。";
   }
@@ -648,6 +824,12 @@ function pressKey(ch){
 }
 function handleJamo(jamo){
   if (data.settings.mode === "free"){ inputJamo(freeComposer, jamo); renderStage(); return; }
+  if (data.settings.mode === "recall"){
+    if (!round || !round.active) return;
+    if (!round.firstKeyAt) round.firstKeyAt = Date.now();
+    inputJamo(round.composer, jamo);
+    renderStage(); return;
+  }
   if (!round || !round.active) return;
   if (!round.firstKeyAt) round.firstKeyAt = Date.now();
   const expected = round.expected[round.pos];
@@ -672,6 +854,13 @@ function handleJamo(jamo){
 }
 function handleChar(ch){
   if (data.settings.mode === "free"){ inputChar(freeComposer, ch); renderStage(); return; }
+  if (data.settings.mode === "recall"){
+    if (!round || !round.active) return;
+    if (ch === "\n"){ submitRecall(); return; }
+    if (!round.firstKeyAt) round.firstKeyAt = Date.now();
+    inputChar(round.composer, ch);
+    renderStage(); return;
+  }
   if (!round || !round.active) return;
   if (ch === "\n") return;
   if (!round.firstKeyAt) round.firstKeyAt = Date.now();
@@ -693,10 +882,47 @@ function handleChar(ch){
 }
 function handleBackspace(){
   if (data.settings.mode === "free"){ backspaceComposer(freeComposer); renderStage(); return; }
+  if (data.settings.mode === "recall"){
+    if (!round || !round.active) return;
+    backspaceComposer(round.composer);
+    renderStage(); return;
+  }
   if (!round || !round.active || !round.history.length) return;
   round.composer = round.history.pop();
   round.pos = Math.max(0, round.pos - 1);
   round.lastWrong = false;
+  renderStage();
+}
+function completeRecallPrompt(){
+  if (round.promptWrong) round.wrongPrompts++;
+  else if (round.hintLevel > 0) round.assisted++;
+  else round.unaided++;
+  finishPrompt();
+}
+function submitRecall(){
+  if (!round || !round.active || !round.current) return;
+  const typed = composerText(round.composer).trim();
+  if (!typed){ shakeTyped(); return; }
+  if (judgeRecall(typed, round.current)){
+    completeRecallPrompt();
+  } else if (round.phase === "answer"){
+    round.promptWrong = true;
+    round.phase = "retry";
+    round.composer = createComposer();
+    shakeTyped();
+  } else {
+    shakeTyped();
+  }
+  renderStage();
+}
+function useHint(){
+  if (!round || !round.active || data.settings.mode !== "recall") return;
+  if (round.phase === "retry" && round.hintLevel >= 3) return;
+  round.hintLevel = Math.min(3, round.hintLevel + 1);
+  if (round.hintLevel >= 3 && round.phase === "answer"){
+    round.phase = "retry";
+    round.composer = createComposer();
+  }
   renderStage();
 }
 function shakeTyped(){
@@ -712,11 +938,12 @@ function renderStage(){
   document.querySelectorAll("#modes button").forEach(b =>
     b.classList.toggle("active", b.dataset.mode === mode));
   $("freeTools").className = "free-tools" + (mode === "free" ? " show" : "");
+  $("recallTools").className = "recall-tools" + (mode === "recall" ? " show" : "");
 
   if (mode === "free"){
     $("promptMeta").textContent = "自由打字";
     $("target").innerHTML = "";
-    $("meaning").textContent = "想打什麼就打什麼，打好可以複製或加入單字庫。";
+    $("meaning").textContent = "想打什麼就打什麼，打好可以複製或加入辭庫。";
     $("split").innerHTML = "";
     setTyped(composerText(freeComposer));
     $("roundbar").innerHTML = "";
@@ -724,6 +951,52 @@ function renderStage(){
     return;
   }
   if (!round) return;
+  if (mode === "recall"){
+    const totalLabel = round.total === null ? "無限模式" : "共 " + round.total + " 題";
+    $("promptMeta").textContent = round.active
+      ? "第 " + (round.done + 1) + " 題 · " + totalLabel + " · 回想模式"
+      : "這一輪結束了";
+    if (round.current){
+      $("target").innerHTML = escapeHtml(round.current.zh);
+      $("meaning").textContent = !round.active ? ""
+        : round.phase === "retry"
+          ? "正確答案：" + round.current.ko + " —— 照著打一次，按 Enter 檢查"
+          : "打出韓文，按 Enter 檢查（空白可打，比對時會忽略頭尾空白）";
+      if (round.hintLevel >= 2){
+        $("split").innerHTML = round.expected.map(k =>
+          '<span class="chip">' + escapeHtml(k.jamo === " " ? "␣" : k.jamo) + "</span>").join("");
+      } else {
+        const first = round.hintLevel >= 1 && round.expected[0]
+          ? '<span class="chip first">' + escapeHtml(round.expected[0].jamo) + "</span>" : "";
+        const boxes = [...round.current.ko].map(ch => ch === " "
+          ? '<span class="chip" style="visibility:hidden">␣</span>'
+          : '<span class="chip box">□</span>').join("");
+        $("split").innerHTML = first + boxes;
+      }
+      const hintBtn = $("hintBtn");
+      hintBtn.disabled = !round.active || round.hintLevel >= 3;
+      hintBtn.textContent = round.hintLevel >= 3 ? "已看答案" : "求助提示";
+      $("hintNote").textContent = !round.active ? ""
+        : round.phase === "retry" ? "照著答案打一次，打對才進下一題。"
+        : ["卡住時逐級求助：第一個字母 → 字母分解 → 看答案。用過提示就不算無提示答對。",
+           "提示 1/3：已顯示第一個字母。再按看字母分解。",
+           "提示 2/3：已顯示字母分解。再按看答案並照著打一次。"][round.hintLevel] || "";
+    }
+    setTyped(composerText(round.composer));
+    $("roundbar").innerHTML =
+      "<span>已完成 <b>" + round.done + "</b> 題</span>" +
+      "<span>無提示答對 <b>" + round.unaided + "</b></span>" +
+      "<span>有提示答對 <b>" + round.assisted + "</b></span>" +
+      "<span>答錯過 <b>" + round.wrongPrompts + "</b></span>" +
+      (round.active
+        ? '<button class="btn ghost" id="endBtn" type="button">結束這一輪</button>'
+        : '<button class="btn" id="againBtn" type="button">再來一輪</button>');
+    const endBtn = $("endBtn"), againBtn = $("againBtn");
+    if (endBtn) endBtn.addEventListener("click", finishRound);
+    if (againBtn) againBtn.addEventListener("click", startRound);
+    highlightNextKey();
+    return;
+  }
   const totalLabel = round.total === null ? "無限模式" : "共 " + round.total + " 題";
   $("promptMeta").textContent = round.active
     ? "第 " + (round.done + 1) + " 題 · " + totalLabel
@@ -768,15 +1041,23 @@ function escapeHtml(s){
 }
 function renderStats(){
   const sessions = data.sessions;
-  const totalCorrect = sessions.reduce((a, s) => a + s.correct, 0);
-  const totalWrong = sessions.reduce((a, s) => a + s.wrong, 0);
+  const copySessions = sessions.filter(s => s.mode !== "recall");
+  const recallSessions = sessions.filter(s => s.mode === "recall");
+  const totalCorrect = copySessions.reduce((a, s) => a + s.correct, 0);
+  const totalWrong = copySessions.reduce((a, s) => a + s.wrong, 0);
   const attempts = totalCorrect + totalWrong;
   const overallAcc = attempts ? Math.round(totalCorrect / attempts * 1000) / 10 : 0;
-  const fastest = sessions.reduce((a, s) => Math.max(a, s.keysPerMin || 0), 0);
+  const fastest = copySessions.reduce((a, s) => Math.max(a, s.keysPerMin || 0), 0);
+  const recallPrompts = recallSessions.reduce((a, s) => a + (s.prompts || 0), 0);
+  const recallUnaided = recallSessions.reduce((a, s) =>
+    a + (s.unaided != null ? s.unaided : (s.correct || 0)), 0);
+  const recallRate = recallPrompts ? Math.round(recallUnaided / recallPrompts * 1000) / 10 : null;
   $("overallStats").innerHTML =
     "<span><b>" + sessions.length + "</b>總輪數</span>" +
-    "<span><b>" + overallAcc + "%</b>整體正確率</span>" +
-    "<span><b>" + fastest + "</b>最快（鍵/分）</span>";
+    "<span><b>" + overallAcc + "%</b>整體正確率（抄寫）</span>" +
+    "<span><b>" + fastest + "</b>最快（鍵/分）</span>" +
+    "<span><b>" + recallSessions.length + "</b>回想輪數</span>" +
+    "<span><b>" + (recallRate === null ? "—" : recallRate + "%") + "</b>回想無提示答對率</span>";
   const weak = Object.keys(data.keyStats)
     .map(j => ({ jamo: j, ...data.keyStats[j], rate: errorRate(data.keyStats, j) }))
     .filter(s => s.attempts >= 3 && s.errors > 0)
@@ -791,7 +1072,9 @@ function renderStats(){
   $("sessionList").innerHTML = sessions.length
     ? sessions.slice(-5).reverse().map(s =>
         "<li>" + new Date(s.date).toLocaleString("zh-TW") + " · " + modeLabel(s.mode) +
-        " · " + s.prompts + " 題 · " + s.accuracy + "% · " + s.keysPerMin + " 鍵/分</li>").join("")
+        " · " + s.prompts + " 題 · " + (s.mode === "recall"
+          ? "無提示答對率 " + s.accuracy + "%"
+          : s.accuracy + "% · " + s.keysPerMin + " 鍵/分") + "</li>").join("")
     : "<li>還沒有紀錄，打完第一輪就會出現在這裡。</li>";
   renderCustomWords();
 }
@@ -799,13 +1082,43 @@ function renderCustomWords(){
   $("customWords").innerHTML = data.customWords.length
     ? data.customWords.map((w, i) =>
         "<li><span><b>" + escapeHtml(w.ko) + "</b>" + (w.zh ? " · " + escapeHtml(w.zh) : "") +
+        (w.accept && w.accept.length ? "（也可：" + escapeHtml(w.accept.join("、")) + "）" : "") +
         '</span><button class="del" type="button" data-del="' + i + '">刪除</button></li>').join("")
-    : '<li><span style="color:var(--muted)">還沒有自訂單字，新增後會進入單字模式題庫。</span></li>';
+    : '<li><span style="color:var(--muted)">辭庫還是空的，新增或匯入後會進入單字／回想模式題庫。</span></li>';
   document.querySelectorAll("[data-del]").forEach(btn =>
     btn.addEventListener("click", () => {
       data.customWords.splice(Number(btn.dataset.del), 1);
       saveData(); renderCustomWords();
     }));
+}
+
+function showWordBankMsg(text, isError){
+  const el = $("wordBankMsg");
+  el.textContent = text;
+  el.className = "msg show" + (isError ? " error" : "");
+}
+function refreshPoolIfNeeded(){
+  if (data.settings.mode === "word" || data.settings.mode === "recall") startRound();
+}
+function importWordBankText(text){
+  try {
+    const incoming = parseWordBankImport(text);
+    const merged = mergeWordBank(data.customWords, incoming);
+    data.customWords = merged.words;
+    saveData(); renderCustomWords(); refreshPoolIfNeeded();
+    showWordBankMsg("辭庫匯入完成：新增 " + merged.added + " 個詞，略過重複 " +
+      merged.skipped + " 個；辭庫目前共 " + data.customWords.length + " 個詞。");
+  } catch (err) {
+    showWordBankMsg("辭庫匯入失敗：" + err.message, true);
+  }
+}
+function downloadJson(filename, payload){
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 /* --- 事件 --- */
@@ -844,6 +1157,7 @@ function init(){
     else if (e.key.length === 1 && ".,?!".includes(e.key)){ e.preventDefault(); handleChar(e.key); }
   });
 
+  $("hintBtn").addEventListener("click", useHint);
   $("copyBtn").addEventListener("click", async () => {
     const text = composerText(freeComposer);
     try { await navigator.clipboard.writeText(text); $("copyBtn").textContent = "已複製！"; }
@@ -853,9 +1167,11 @@ function init(){
   $("freeAddBtn").addEventListener("click", () => {
     const ko = composerText(freeComposer).trim().split("\n")[0].trim();
     if (!ko) return;
-    data.customWords.push({ ko, zh: $("freeMeaning").value.trim() });
+    const merged = mergeWordBank(data.customWords, [{ ko, zh: $("freeMeaning").value.trim(), accept: [] }]);
+    data.customWords = merged.words;
     $("freeMeaning").value = "";
     saveData(); renderCustomWords();
+    showWordBankMsg(merged.added ? "已加入辭庫：" + ko : "辭庫裡已經有這個詞了：" + ko);
   });
   $("freeClearBtn").addEventListener("click", () => {
     freeComposer = createComposer(); renderStage();
@@ -863,18 +1179,53 @@ function init(){
   $("addWordBtn").addEventListener("click", () => {
     const ko = $("newWordKo").value.trim();
     if (!ko) return;
-    data.customWords.push({ ko, zh: $("newWordZh").value.trim() });
+    const merged = mergeWordBank(data.customWords, [{ ko, zh: $("newWordZh").value.trim(), accept: [] }]);
+    data.customWords = merged.words;
     $("newWordKo").value = ""; $("newWordZh").value = "";
-    saveData(); renderCustomWords();
+    saveData(); renderCustomWords(); refreshPoolIfNeeded();
+    showWordBankMsg(merged.added ? "已加入辭庫：" + ko : "辭庫裡已經有這個詞了：" + ko);
+  });
+  $("exportWordBankBtn").addEventListener("click", () => {
+    downloadJson("muse-typing-wordbank.json", buildWordBankExport(data.customWords));
+    showWordBankMsg("辭庫已匯出（" + data.customWords.length + " 個詞），不含打字紀錄。");
+  });
+  $("importWordBankBtn").addEventListener("click", () => $("importWordBankFile").click());
+  $("importWordBankFile").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    file.text().then(text => { importWordBankText(text); e.target.value = ""; });
+  });
+  $("importPasteBtn").addEventListener("click", () => {
+    importWordBankText($("wordBankPaste").value);
+  });
+  $("clearWordBankBtn").addEventListener("click", () => {
+    if (!data.customWords.length){ showWordBankMsg("辭庫已經是空的。"); return; }
+    if (!confirm("確定要清空整個辭庫嗎？打字紀錄不會受影響。")) return;
+    data.customWords = [];
+    saveData(); renderCustomWords(); refreshPoolIfNeeded();
+    showWordBankMsg("辭庫已清空，打字紀錄保留。");
+  });
+  $("copyPromptBtn").addEventListener("click", async () => {
+    const prompt = buildAiPrompt($("aiTopic").value);
+    const btn = $("copyPromptBtn");
+    try {
+      await navigator.clipboard.writeText(prompt);
+      btn.textContent = "已複製！";
+    } catch (e) {
+      const ta = document.createElement("textarea");
+      ta.value = prompt;
+      document.body.appendChild(ta);
+      ta.select();
+      let okCopy = false;
+      try { okCopy = document.execCommand("copy"); } catch (err) {}
+      ta.remove();
+      btn.textContent = okCopy ? "已複製！" : "複製失敗";
+      if (!okCopy) showWordBankMsg("複製失敗，請檢查瀏覽器剪貼簿權限。", true);
+    }
+    setTimeout(() => btn.textContent = "複製給 AI 的提示詞", 1600);
   });
   $("exportBtn").addEventListener("click", () => {
-    const payload = { app: "muse-typing", version: 1, exportedAt: new Date().toISOString(), data };
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = "muse-typing-records.json";
-    a.click();
-    URL.revokeObjectURL(a.href);
+    downloadJson("muse-typing-records.json", buildRecordsExport(data));
   });
   $("importBtn").addEventListener("click", () => $("importFile").click());
   $("importFile").addEventListener("change", e => {
@@ -882,13 +1233,13 @@ function init(){
     if (!file) return;
     file.text().then(text => {
       try {
-        data = validateImportData(JSON.parse(text));
+        data = applyRecordsImport(JSON.parse(text), data);
         saveData();
         $("roundLength").value = data.settings.roundLength;
         $("hintMode").value = data.settings.hint;
         $("showSplit").checked = data.settings.showSplit;
         renderStats(); startRound();
-        alert("匯入成功，紀錄已更新。");
+        alert("匯入成功，紀錄已更新；辭庫未變動（目前 " + data.customWords.length + " 個詞）。");
       } catch (err) {
         alert("匯入失敗：" + err.message);
       }
@@ -896,7 +1247,7 @@ function init(){
     });
   });
   $("clearBtn").addEventListener("click", () => {
-    if (!confirm("確定要清除所有練習紀錄與弱鍵統計嗎？自訂單字會保留。")) return;
+    if (!confirm("確定要清除所有練習紀錄與弱鍵統計嗎？辭庫會保留。")) return;
     data.sessions = [];
     data.keyStats = {};
     saveData(); renderStats();
