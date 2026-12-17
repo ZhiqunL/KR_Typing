@@ -573,7 +573,12 @@ function normalizeWord(w){
   else if (typeof w.accept === "string" && w.accept.trim()) accept = [w.accept];
   accept = [...new Set(accept.filter(a => typeof a === "string").map(a => a.trim())
     .filter(a => a && a !== ko))];
-  return { ko, zh, accept };
+  const str = v => (typeof v === "string" ? v.trim() : "");
+  return { id: str(w.id), ko, zh, accept, rom: str(w.rom), cat: str(w.cat),
+    ex: str(w.ex), exzh: str(w.exzh), note: str(w.note),
+    audio: typeof w.audio === "string" ? w.audio : "",
+    exaudio: typeof w.exaudio === "string" ? w.exaudio
+           : (typeof w.exAudio === "string" ? w.exAudio : "") };
 }
 /* 回想判題：trim 後等於主答案或 accept 任一即對 */
 function judgeRecall(input, item){
@@ -635,7 +640,7 @@ function mergeWordBank(existing, incoming){
 }
 function buildWordBankExport(words){
   return {
-    app: "muse-typing-wordbank", version: 1,
+    app: "muse-korean-words", version: 1,
     exportedAt: new Date().toISOString(),
     words: (words || []).map(normalizeWord).filter(Boolean)
   };
@@ -662,7 +667,7 @@ function buildAiPrompt(topic){
     "要求：",
     "- 只輸出 JSON，不要任何解釋、不要前言後語、不要用 ``` 程式碼圍欄包起來。",
     "- 格式固定如下（app 與 version 照抄）：",
-    '{"app":"muse-typing-wordbank","version":1,"words":[{"ko":"韓文","zh":"繁體中文（台灣用語）意思","accept":["同義詞或可接受的另一種說法，沒有就空陣列"]}]}',
+    '{"app":"muse-korean-words","version":1,"words":[{"ko":"韓文單字","zh":"繁體中文（台灣用語）意思","accept":["同義詞或可接受的另一種說法，沒有就空陣列"],"rom":"羅馬拼音","cat":"分類","ex":"韓文例句","exzh":"例句中文翻譯","note":"用法備註，可留空","audio":"","exaudio":""}]}',
     "- 範例詞條：{\"ko\":\"대박\",\"zh\":\"太厲害了／大發（驚嘆）\",\"accept\":[]}",
     "- zh 要能單獨當題目：意思明確，必要時註明語氣（如正式／口語／驚嘆），避免一詞多義造成判題爭議；同一個中文意思不要重複出現在兩個詞條。",
     "- ko 用常見拼寫；若同義詞或另一種常見說法也算對，放進 accept，否則 accept 給空陣列。",
@@ -1269,7 +1274,7 @@ function init(){
     showWordBankMsg(merged.added ? "已加入辭庫：" + ko : "辭庫裡已經有這個詞了：" + ko);
   });
   $("exportWordBankBtn").addEventListener("click", () => {
-    downloadJson("muse-typing-wordbank.json", buildWordBankExport(data.customWords));
+    downloadJson("muse-korean-words.json", buildWordBankExport(data.customWords));
     showWordBankMsg("辭庫已匯出（" + data.customWords.length + " 個詞），不含打字紀錄。");
   });
   $("importWordBankBtn").addEventListener("click", () => $("importWordBankFile").click());
