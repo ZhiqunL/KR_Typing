@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>我的第一個 GitHub Pages</title>
+<style>
+  body { font-family: system-ui, "Microsoft JhengHei", sans-serif; margin: 0; min-height: 100vh;
+         display: grid; place-items: center; background: #f6f7fb; color: #1c2333; }
+  main { background: #fff; border-radius: 16px; padding: 32px 36px; max-width: 420px;
+         box-shadow: 0 8px 30px rgba(20,30,60,.12); text-align: center; }
+  h1 { font-size: 28px; margin: 0 0 8px; }
+  .ko { font-size: 20px; color: #5b6b8c; margin: 0 0 20px; }
+  button { font-size: 16px; padding: 10px 22px; border: 0; border-radius: 999px;
+           background: #3b5bdb; color: #fff; cursor: pointer; }
+  button:hover { background: #2f4bc0; }
+  #count { font-weight: 700; }
+  .note { color: #77809a; font-size: 13px; line-height: 1.6; margin-top: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>成功了！這是我的網頁</h1>
+  <p class="ko">안녕하세요! 민망해! 아니에요, 대박이에요.</p>
+  <button id="btn" type="button">按我一下</button>
+  <p>你已經按了 <span id="count">0</span> 次</p>
+  <p class="note">這個數字存在你自己瀏覽器的 localStorage 裡，重新整理頁面不會消失；
+  換一台裝置打開則是從 0 開始。這就是 GitHub Pages 這種靜態網頁的運作方式：
+  沒有後端伺服器，資料留在使用者自己的瀏覽器。</p>
+</main>
+<script>
+  const KEY = "gh-pages-test-count";
+  let n = Number(localStorage.getItem(KEY) || 0);
+  const el = document.getElementById("count");
+  el.textContent = n;
+  document.getElementById("btn").addEventListener("click", () => {
+    n += 1;
+    localStorage.setItem(KEY, n);
+    el.textContent = n;
+  });
+</script>
+</body>
+</html>
