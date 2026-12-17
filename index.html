@@ -238,7 +238,7 @@
     </section>
   </div>
 
-  <footer>MUSE 小世界 · 第一件展品 · 韓文打字練習 v1.1.0</footer>
+  <footer>MUSE 小世界 · 第一件展品 · 韓文打字練習 v1.1.1</footer>
 </div>
 
 <script>
@@ -260,6 +260,15 @@ function keyToJamo(key, shiftKey){
   /* 實體鍵盤按 Shift 時 key 是大寫；有些環境送的是小寫＋shiftKey 旗標，兩種都處理 */
   if (shiftKey) return KEYMAP[key.toUpperCase()] || KEYMAP[key.toLowerCase()];
   return KEYMAP[key] || KEYMAP[key.toLowerCase()];
+}
+/* 用實體鍵位 code（KeyE 等）判定，不受 Caps Lock、輸入法或鍵盤佈局影響：
+   Caps Lock 開著時 key 會變大寫 E，若只看 key 會誤判成 Shift+E=ㄸ；
+   code 永遠是物理位置，Shift 只看 shiftKey 旗標。 */
+function codeToJamo(code, shiftKey){
+  if (typeof code !== "string" || !/^Key[A-Z]$/.test(code)) return undefined;
+  const letter = code.slice(3).toLowerCase();
+  if (shiftKey) return KEYMAP[letter.toUpperCase()] || KEYMAP[letter];
+  return KEYMAP[letter];
 }
 
 const CHO  = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
@@ -369,7 +378,11 @@ function decomposeToKeystrokes(text){
 /* ===== 題庫（通用詞彙，公開安全） ===== */
 const JAMO_POOL = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ",
                    "ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅛ","ㅜ","ㅠ","ㅡ","ㅣ"]
-  .map(j => ({ text: j, meaning: "按 " + JAMO_TO_KEY[j].toUpperCase() + " 鍵" }));
+  .map(j => {
+    const k = JAMO_TO_KEY[j];
+    const needShift = k !== k.toLowerCase();
+    return { text: j, meaning: "按 " + (needShift ? "Shift+" : "") + k.toUpperCase() + " 鍵" };
+  });
 const SYLLABLE_POOL = ["가","나","다","라","마","바","사","아","자","차","카","타","파","하",
   "거","너","더","러","머","버","서","어","저","처","허",
   "고","노","도","로","모","보","소","오","조","호",
@@ -832,8 +845,8 @@ function handleJamo(jamo){
   }
   if (!round || !round.active) return;
   if (!round.firstKeyAt) round.firstKeyAt = Date.now();
-  const expected = round.expected[round.pos];
-  if (!expected) return;
+  let expected = round.expected[round.pos];
+  if (!expected){ drawPrompt(); expected = round.expected[round.pos]; if (!expected) return; }
   if (jamo === expected.jamo){
     recordAttempt(expected.jamo, true);
     round.correct++;
@@ -1136,24 +1149,31 @@ function init(){
   $("hintMode").value = data.settings.hint;
   $("showSplit").checked = data.settings.showSplit;
   $("roundLength").addEventListener("change", e => {
-    data.settings.roundLength = e.target.value; saveData();
+    data.settings.roundLength = e.target.value; saveData(); e.target.blur();
     if (data.settings.mode !== "free") startRound();
   });
   $("hintMode").addEventListener("change", e => {
-    data.settings.hint = e.target.value; saveData(); renderStage();
+    data.settings.hint = e.target.value; saveData(); e.target.blur(); renderStage();
   });
   $("showSplit").addEventListener("change", e => {
-    data.settings.showSplit = e.target.checked; saveData(); renderStage();
+    data.settings.showSplit = e.target.checked; saveData(); e.target.blur(); renderStage();
   });
 
   document.addEventListener("keydown", e => {
-    const tag = (document.activeElement || {}).tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    const ae = document.activeElement || {};
+    const tag = ae.tagName;
+    /* 文字輸入框打字時不攔截；但下拉選單/核取方塊留著焦點會讓練習鍵盤全失效，
+       這時先把焦點還給頁面再處理按鍵 */
+    if (tag === "TEXTAREA" || (tag === "INPUT" && ae.type === "text")) return;
+    if ((tag === "SELECT" || tag === "INPUT") && e.key.length === 1) ae.blur();
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "Backspace"){ e.preventDefault(); handleBackspace(); }
     else if (e.key === " "){ e.preventDefault(); handleChar(" "); }
     else if (e.key === "Enter"){ e.preventDefault(); handleChar("\n"); }
-    else if (e.key.length === 1 && keyToJamo(e.key, e.shiftKey)){ e.preventDefault(); handleJamo(keyToJamo(e.key, e.shiftKey)); }
+    else if (codeToJamo(e.code, e.shiftKey) || (e.key.length === 1 && keyToJamo(e.key, e.shiftKey))){
+      e.preventDefault();
+      handleJamo(codeToJamo(e.code, e.shiftKey) || keyToJamo(e.key, e.shiftKey));
+    }
     else if (e.key.length === 1 && ".,?!".includes(e.key)){ e.preventDefault(); handleChar(e.key); }
   });
 
