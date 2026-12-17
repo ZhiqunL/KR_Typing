@@ -107,7 +107,16 @@
   input[type="text"]{
     font-family:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1.5px solid #e0cbb6;background:#fff;color:var(--ink);
   }
-  .words{list-style:none;margin:12px 0 0;padding:0;max-height:220px;overflow:auto}
+  .words{list-style:none;margin:12px 0 0;padding:0;max-height:320px;overflow:auto}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 14px;cursor:pointer;font-family:inherit;font-size:14px;color:var(--ink)}
+  .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .badge{font-size:11px;border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:2px}
+  .badge.builtin{background:#eef2e4;color:#5b6b3a}
+  .badge.mine{background:#fdeeda;color:#9a5a12}
+  details.manage{margin-top:16px;border-top:1px solid #f0e2d2;padding-top:10px}
+  details.manage summary{cursor:pointer;font-weight:600;color:var(--ink)}
+  details.manage .inner{margin-top:10px}
   .words li{display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid #f0e2d2;font-size:15px}
   .words .del{border:none;background:none;color:var(--bad);cursor:pointer;font-size:15px;font-family:inherit}
   .note{font-size:13px;color:var(--muted);line-height:1.7}
@@ -201,44 +210,62 @@
     </section>
 
     <section class="card">
-      <h2>我的辭庫</h2>
-      <p class="note" style="margin-top:0">辭庫獨立於打字紀錄：詞條會進入單字模式題庫，有中文意思的詞也會進入回想模式。匯入／匯出紀錄不會夾帶或覆蓋辭庫。</p>
-      <div class="row">
-        <input type="text" id="newWordKo" placeholder="韓文單字" size="12">
-        <input type="text" id="newWordZh" placeholder="中文意思" size="12">
-        <button class="btn" id="addWordBtn" type="button">新增</button>
+      <h2>詞彙庫</h2>
+      <p class="note" style="margin-top:0" id="vocabSummary"></p>
+      <div class="chips" id="vocabChips">
+        <button class="chip on" type="button" data-vfilter="all">全部</button>
+        <button class="chip" type="button" data-vfilter="builtin">預設</button>
+        <button class="chip" type="button" data-vfilter="mine">我的辭庫</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <input type="text" id="vocabSearch" placeholder="搜尋韓文或中文" style="flex:1">
       </div>
       <ul class="words" id="customWords"></ul>
-      <div class="row" style="margin-top:12px">
-        <button class="btn ghost" id="exportWordBankBtn" type="button">匯出辭庫 JSON</button>
-        <button class="btn ghost" id="importWordBankBtn" type="button">匯入辭庫（選檔案）</button>
-        <input type="file" id="importWordBankFile" accept=".json,application/json,.txt" hidden>
-        <button class="btn danger" id="clearWordBankBtn" type="button">清空辭庫</button>
-      </div>
-      <p class="note">也可以把 AI 給的 JSON 直接貼在下面匯入（容忍 ```json 程式碼圍欄）。匯入會合併去重，不會覆蓋現有辭庫。</p>
-      <textarea id="wordBankPaste" placeholder="把辭庫 JSON 貼在這裡"></textarea>
-      <div class="row" style="margin-top:8px">
-        <button class="btn ghost" id="importPasteBtn" type="button">匯入貼上的辭庫</button>
-      </div>
-      <h2 style="margin-top:22px">讓 AI 幫你生辭庫</h2>
-      <div class="row">
-        <input type="text" id="aiTopic" value="韓國綜藝／遊戲直播常用詞" placeholder="主題">
-        <button class="btn" id="copyPromptBtn" type="button">複製給 AI 的提示詞</button>
-      </div>
-      <p class="note">複製後貼給任何 AI 代理人，它會回傳 20 個單字的 JSON；把回覆整段貼回上面的框匯入即可。</p>
-      <div class="msg" id="wordBankMsg"></div>
-      <h2 style="margin-top:22px">紀錄搬移與清除</h2>
-      <div class="row">
-        <button class="btn ghost" id="exportBtn" type="button">匯出紀錄 JSON</button>
-        <button class="btn ghost" id="importBtn" type="button">匯入紀錄 JSON</button>
-        <input type="file" id="importFile" accept=".json,application/json" hidden>
-        <button class="btn danger" id="clearBtn" type="button">清除紀錄</button>
-      </div>
-      <p class="note">紀錄、辭庫與設定都存在這台裝置的瀏覽器（localStorage），不會上傳、也不跨裝置同步；換裝置時紀錄與辭庫分別匯出／匯入搬移。清除紀錄會保留辭庫。</p>
+      <details class="manage">
+        <summary>管理我的辭庫（新增／匯入／匯出）</summary>
+        <div class="inner">
+          <p class="note" style="margin-top:0">我的辭庫獨立於打字紀錄：詞條會進入單字模式題庫，有中文意思的詞也會進入回想模式。匯入／匯出紀錄不會夾帶或覆蓋辭庫。</p>
+          <div class="row">
+            <input type="text" id="newWordKo" placeholder="韓文單字" size="12">
+            <input type="text" id="newWordZh" placeholder="中文意思" size="12">
+            <button class="btn" id="addWordBtn" type="button">新增</button>
+          </div>
+          <div class="row" style="margin-top:12px">
+            <button class="btn ghost" id="exportWordBankBtn" type="button">匯出辭庫 JSON</button>
+            <button class="btn ghost" id="importWordBankBtn" type="button">匯入辭庫（選檔案）</button>
+            <input type="file" id="importWordBankFile" accept=".json,application/json,.txt" hidden>
+            <button class="btn danger" id="clearWordBankBtn" type="button">清空辭庫</button>
+          </div>
+          <p class="note">也可以把 AI 給的 JSON 直接貼在下面匯入（容忍 ```json 程式碼圍欄）。匯入會合併去重，不會覆蓋現有辭庫。</p>
+          <textarea id="wordBankPaste" placeholder="把辭庫 JSON 貼在這裡"></textarea>
+          <div class="row" style="margin-top:8px">
+            <button class="btn ghost" id="importPasteBtn" type="button">匯入貼上的辭庫</button>
+          </div>
+          <h2 style="margin-top:22px">讓 AI 幫你生辭庫</h2>
+          <div class="row">
+            <input type="text" id="aiTopic" value="韓國綜藝／遊戲直播常用詞" placeholder="主題">
+            <button class="btn" id="copyPromptBtn" type="button">複製給 AI 的提示詞</button>
+          </div>
+          <p class="note">複製後貼給任何 AI 代理人，它會回傳 20 個單字的 JSON；把回覆整段貼回上面的框匯入即可。</p>
+          <div class="msg" id="wordBankMsg"></div>
+        </div>
+      </details>
+      <details class="manage">
+        <summary>紀錄搬移與清除</summary>
+        <div class="inner">
+          <div class="row">
+            <button class="btn ghost" id="exportBtn" type="button">匯出紀錄 JSON</button>
+            <button class="btn ghost" id="importBtn" type="button">匯入紀錄 JSON</button>
+            <input type="file" id="importFile" accept=".json,application/json" hidden>
+            <button class="btn danger" id="clearBtn" type="button">清除紀錄</button>
+          </div>
+          <p class="note">紀錄、辭庫與設定都存在這台裝置的瀏覽器（localStorage），不會上傳、也不跨裝置同步；換裝置時紀錄與辭庫分別匯出／匯入搬移。清除紀錄會保留辭庫。</p>
+        </div>
+      </details>
     </section>
   </div>
 
-  <footer>MUSE 小世界 · 第一件展品 · 韓文打字練習 v1.1.1</footer>
+  <footer>MUSE 小世界 · 第一件展品 · 韓文打字練習 v1.2.0-dev</footer>
 </div>
 
 <script>
@@ -642,6 +669,24 @@ function buildAiPrompt(topic){
     "- 難度以初學者能認讀為主，優先短詞與常用詞。"
   ].join("\n");
 }
+/* 詞彙庫列表：合併預設＋我的辭庫，依來源篩選與關鍵字搜尋（韓文／中文／同義詞） */
+function filterVocab(builtin, mine, filter, query){
+  const all = builtin.map(w => ({ ko: w.ko, zh: w.zh || "", accept: w.accept || [], source: "builtin" }))
+    .concat(mine.map((w, i) => ({ ko: w.ko, zh: w.zh || "", accept: w.accept || [], source: "mine", index: i })));
+  const q = (query || "").trim().toLowerCase();
+  return all.filter(w =>
+    (filter === "all" || w.source === filter) &&
+    (!q || w.ko.toLowerCase().includes(q) || w.zh.toLowerCase().includes(q) ||
+      w.accept.some(a => a.toLowerCase().includes(q))));
+}
+/* 回想模式提示格：格數恆等於答案音節數；求助第一級首字母取代第一格 */
+function recallChips(ko, firstJamo, hintLevel){
+  return [...ko].map((ch, i) => {
+    if (ch === " ") return { type: "space", text: "␣" };
+    if (i === 0 && hintLevel >= 1 && firstJamo) return { type: "first", text: firstJamo };
+    return { type: "box", text: "□" };
+  });
+}
 /*PURE-LOGIC-END*/
 
 /* ===== UI ===== */
@@ -979,19 +1024,18 @@ function renderStage(){
         $("split").innerHTML = round.expected.map(k =>
           '<span class="chip">' + escapeHtml(k.jamo === " " ? "␣" : k.jamo) + "</span>").join("");
       } else {
-        const first = round.hintLevel >= 1 && round.expected[0]
-          ? '<span class="chip first">' + escapeHtml(round.expected[0].jamo) + "</span>" : "";
-        const boxes = [...round.current.ko].map(ch => ch === " "
-          ? '<span class="chip" style="visibility:hidden">␣</span>'
+        $("split").innerHTML = recallChips(round.current.ko,
+          round.expected[0] && round.expected[0].jamo, round.hintLevel).map(c =>
+          c.type === "space" ? '<span class="chip" style="visibility:hidden">␣</span>'
+          : c.type === "first" ? '<span class="chip first">' + escapeHtml(c.text) + "</span>"
           : '<span class="chip box">□</span>').join("");
-        $("split").innerHTML = first + boxes;
       }
       const hintBtn = $("hintBtn");
       hintBtn.disabled = !round.active || round.hintLevel >= 3;
-      hintBtn.textContent = round.hintLevel >= 3 ? "已看答案" : "求助提示";
+      hintBtn.textContent = round.hintLevel >= 3 ? "已看答案" : "求助提示（Tab）";
       $("hintNote").textContent = !round.active ? ""
         : round.phase === "retry" ? "照著答案打一次，打對才進下一題。"
-        : ["卡住時逐級求助：第一個字母 → 字母分解 → 看答案。用過提示就不算無提示答對。",
+        : ["卡住時按 Tab（或 ?）逐級求助：第一個字母 → 字母分解 → 看答案。用過提示就不算無提示答對。",
            "提示 1/3：已顯示第一個字母。再按看字母分解。",
            "提示 2/3：已顯示字母分解。再按看答案並照著打一次。"][round.hintLevel] || "";
     }
@@ -1091,13 +1135,21 @@ function renderStats(){
     : "<li>還沒有紀錄，打完第一輪就會出現在這裡。</li>";
   renderCustomWords();
 }
+let vocabFilter = "all";
 function renderCustomWords(){
-  $("customWords").innerHTML = data.customWords.length
-    ? data.customWords.map((w, i) =>
+  const builtin = WORD_POOL.map(w => ({ ko: w.text, zh: w.meaning, accept: w.accept || [] }));
+  $("vocabSummary").textContent = "預設 " + builtin.length + " 詞＋我的辭庫 " +
+    data.customWords.length + " 詞，共 " + (builtin.length + data.customWords.length) +
+    " 詞進入單字／回想模式題庫。";
+  const list = filterVocab(builtin, data.customWords, vocabFilter, $("vocabSearch").value);
+  $("customWords").innerHTML = list.length
+    ? list.map(w =>
         "<li><span><b>" + escapeHtml(w.ko) + "</b>" + (w.zh ? " · " + escapeHtml(w.zh) : "") +
-        (w.accept && w.accept.length ? "（也可：" + escapeHtml(w.accept.join("、")) + "）" : "") +
-        '</span><button class="del" type="button" data-del="' + i + '">刪除</button></li>').join("")
-    : '<li><span style="color:var(--muted)">辭庫還是空的，新增或匯入後會進入單字／回想模式題庫。</span></li>';
+        (w.accept.length ? "（也可：" + escapeHtml(w.accept.join("、")) + "）" : "") +
+        '<span class="badge ' + w.source + '">' + (w.source === "builtin" ? "預設" : "我的") + "</span></span>" +
+        (w.source === "mine" ? '<button class="del" type="button" data-del="' + w.index + '">刪除</button>' : "") +
+        "</li>").join("")
+    : '<li><span style="color:var(--muted)">沒有符合的詞。</span></li>';
   document.querySelectorAll("[data-del]").forEach(btn =>
     btn.addEventListener("click", () => {
       data.customWords.splice(Number(btn.dataset.del), 1);
@@ -1167,6 +1219,10 @@ function init(){
     if (tag === "TEXTAREA" || (tag === "INPUT" && ae.type === "text")) return;
     if ((tag === "SELECT" || tag === "INPUT") && e.key.length === 1) ae.blur();
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    /* 回想模式求助快捷鍵：Tab 或 ?（? 在回想模式不需輸入，不衝突） */
+    if (data.settings.mode === "recall" && (e.key === "Tab" || e.key === "?")){
+      e.preventDefault(); useHint(); return;
+    }
     if (e.key === "Backspace"){ e.preventDefault(); handleBackspace(); }
     else if (e.key === " "){ e.preventDefault(); handleChar(" "); }
     else if (e.key === "Enter"){ e.preventDefault(); handleChar("\n"); }
@@ -1196,6 +1252,13 @@ function init(){
   $("freeClearBtn").addEventListener("click", () => {
     freeComposer = createComposer(); renderStage();
   });
+  document.querySelectorAll("[data-vfilter]").forEach(btn =>
+    btn.addEventListener("click", () => {
+      vocabFilter = btn.dataset.vfilter;
+      document.querySelectorAll("[data-vfilter]").forEach(b => b.classList.toggle("on", b === btn));
+      renderCustomWords();
+    }));
+  $("vocabSearch").addEventListener("input", renderCustomWords);
   $("addWordBtn").addEventListener("click", () => {
     const ko = $("newWordKo").value.trim();
     if (!ko) return;
