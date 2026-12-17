@@ -214,6 +214,12 @@ const KEYMAP = {
 };
 const JAMO_TO_KEY = {};
 for (const k of Object.keys(KEYMAP)) JAMO_TO_KEY[KEYMAP[k]] = k;
+/* 實體鍵盤按鍵 → 字母：Shift 只改變 Q/W/E/R/T/O/P，其餘鍵按 Shift 仍是同一個字母
+   （如 Shift+U 仍是 ㅕ），Caps Lock 同理。大寫不在表中時退回小寫對應。 */
+function keyToJamo(key){
+  if (typeof key !== "string" || key.length !== 1) return undefined;
+  return KEYMAP[key] || KEYMAP[key.toLowerCase()];
+}
 
 const CHO  = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ","ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
 const JUNG = ["ㅏ","ㅐ","ㅑ","ㅒ","ㅓ","ㅔ","ㅕ","ㅖ","ㅗ","ㅘ","ㅙ","ㅚ","ㅛ","ㅜ","ㅝ","ㅞ","ㅟ","ㅠ","ㅡ","ㅢ","ㅣ"];
@@ -832,7 +838,7 @@ function init(){
     if (e.key === "Backspace"){ e.preventDefault(); handleBackspace(); }
     else if (e.key === " "){ e.preventDefault(); handleChar(" "); }
     else if (e.key === "Enter"){ e.preventDefault(); handleChar("\n"); }
-    else if (e.key.length === 1 && KEYMAP[e.key]){ e.preventDefault(); handleJamo(KEYMAP[e.key]); }
+    else if (e.key.length === 1 && keyToJamo(e.key)){ e.preventDefault(); handleJamo(keyToJamo(e.key)); }
     else if (e.key.length === 1 && ".,?!".includes(e.key)){ e.preventDefault(); handleChar(e.key); }
   });
 
